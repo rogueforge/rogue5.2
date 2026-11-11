@@ -63,7 +63,7 @@ char *a_names[MAXARMORS] = {		/* Names of armor types */
 char *ws_made[MAXSTICKS];		/* What sticks are made of */
 char whoami[MAXSTR];			/* Name of player */
 char fruit[MAXSTR];			/* Favorite fruit */
-char huh[MAXSTR];			/* The last message printed */
+char huh[BUFSIZ];			/* The last message printed */
 char *s_guess[MAXSCROLLS];		/* Players guess at what scroll is */
 char *p_guess[MAXPOTIONS];		/* Players guess at what potion is */
 char *r_guess[MAXRINGS];		/* Players guess at what ring is */

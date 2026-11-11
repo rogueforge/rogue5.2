@@ -145,8 +145,6 @@ char monst;
 #ifdef SIGTSTP
     signal(SIGTSTP, tstp_handler == (int (*)()) SIG_IGN ? SIG_IGN : SIG_DFL);
 #endif
-    if (inscr)
-	leave_screen();
 #ifdef WIZARD
     if (wizard)
     {
@@ -219,6 +217,8 @@ char monst;
     }
     if (prflags != 2)
 	put_scores((char *) top_ten, sizeof top_ten, outf, sc2 != NULL);
+    if (inscr)
+	leave_screen();
     /*
      * Print the list
      */

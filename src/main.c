@@ -62,14 +62,19 @@ char **envp;
      * get home and options from environment
      */
     if ((env = getenv("HOME")) != NULL)
-	strcpy(home, env);
+	strncpy(home, env, MAXSTR);
     else if ((pw = getpwuid(getuid())) != NULL)
-	strcpy(home, pw->pw_dir);
+	strncpy(home, pw->pw_dir, MAXSTR);
     else
 	home[0] = '\0';
-    strcat(home, "/");
+    if (home[MAXSTR - 2] != '\0')
+	home[0] = '\0';		/* too long to hold with its slash */
+    else
+	strcat(home, "/");
 
     strcpy(file_name, home);
+    if (strlen(file_name) + strlen("rogue.save") >= MAXSTR)
+	file_name[0] = '\0';		/* no room for it after home */
     strcat(file_name, "rogue.save");
 
     if ((env = getenv("ROGUEOPTS")) != NULL)

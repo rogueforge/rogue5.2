@@ -9,6 +9,7 @@
 #include <time.h>
 #include <signal.h>
 #include <sys/types.h>
+#include <sys/resource.h>
 #include <sys/time.h>
 #include <pwd.h>
 #include <term.h>
@@ -327,7 +328,10 @@ FILE *outf;
 int changed;
 {
     register int (*fp)();
+    struct rlimit lim;
 
+    if (getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < size)
+	changed = FALSE;
     if (changed)
     {
 	fseek(outf, 0L, 0);

@@ -102,7 +102,13 @@ char monst;
     };
     int	endit();
     bool inscr, norec;
+    sigset_t hold;
 
+    sigemptyset(&hold);		/* these wait until the table is written */
+    sigaddset(&hold, SIGHUP);
+    sigaddset(&hold, SIGTERM);
+    if (flags != -1)
+	sigprocmask(SIG_BLOCK, &hold, (sigset_t *) NULL);
     norec = !rg_result(amount, flags, monst);
     start_score();
 
@@ -122,6 +128,8 @@ char monst;
 
     if (fd < 0 || (outf = fdopen(fd, "w")) == NULL)
     {
+	if (flags != -1)
+	    sigprocmask(SIG_UNBLOCK, &hold, (sigset_t *) NULL);
 	if (inscr)
 	    leave_screen();
 	return;
@@ -148,11 +156,15 @@ char monst;
 #ifdef WIZARD
     if (wizard)
     {
+	if (flags != -1)	/* not held while waiting for return */
+	    sigprocmask(SIG_UNBLOCK, &hold, (sigset_t *) NULL);
 	printf("[Press return to continue]");
 	fflush(stdout);
 	if (fgets(prbuf, MAXSTR, stdin) == NULL)
 	    prbuf[0] = '\0';
 	prbuf[strcspn(prbuf, "\n")] = '\0';
+	if (flags != -1)
+	    sigprocmask(SIG_BLOCK, &hold, (sigset_t *) NULL);
     }
     if (wizard)
 	if (strcmp(prbuf, "names") == 0)
@@ -228,6 +240,7 @@ char monst;
     {
 	signal(SIGINT, SIG_DFL);
 	signal(SIGQUIT, oquit);
+	sigprocmask(SIG_UNBLOCK, &hold, (sigset_t *) NULL);
     }
     if (inscr)
 	leave_screen();

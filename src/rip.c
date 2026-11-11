@@ -9,6 +9,7 @@
 #include <time.h>
 #include <signal.h>
 #include <sys/types.h>
+#include <sys/time.h>
 #include <pwd.h>
 #include "rogue.h"
 
@@ -44,7 +45,8 @@ char monst;
     register FILE *outf;
     register char *killer;
     register int prflags = 0;
-    register int (*fp)(), uid;
+    register int uid;
+    bool locked = TRUE;
 
     static struct sc_ent {
 	char sc_name[MAXSTR];
@@ -100,12 +102,16 @@ char monst;
 	else if (strcmp(prbuf, "edit") == 0)
 	    prflags = 2;
 #endif
+    if (prflags == 2)		/* an edit writes the table as well */
+	locked = lock_score();
+    if (!noscore)
+	locked = lock_score();	/* closing the file lets it go */
     encread((char *) top_ten, sizeof top_ten, fd);
     /*
      * Insert her in list if need be
      */
     sc2 = NULL;
-    if (!noscore)
+    if (!noscore && locked)
     {
 	uid = getuid();
 	for (scp = top_ten; scp < &top_ten[10]; scp++)
@@ -140,9 +146,13 @@ char monst;
 	    sc2 = scp;
 	}
     }
+    if (prflags != 2)
+	put_scores((char *) top_ten, sizeof top_ten, outf, sc2 != NULL);
     /*
      * Print the list
      */
+    if (!noscore && !locked)
+	printf("\nThe score file was kept locked, and this score is not in it.\n");
     printf("\nTop Ten Rogueists:\nRank\tScore\tName\n");
     for (scp = top_ten; scp < &top_ten[10]; scp++)
     {
@@ -191,19 +201,78 @@ char monst;
 	else
 	    break;
     }
-    fseek(outf, 0L, 0);
-    /*
-     * Update the list file
-     */
-    if (sc2 != NULL)
+    if (prflags == 2)
+	put_scores((char *) top_ten, sizeof top_ten, outf,
+	    sc2 != NULL && locked);
+}
+
+/*
+ * lock_score:
+ *	Lock the score file, waiting up to LOCKWAIT seconds for a game
+ *	that has it locked, and return TRUE if it is locked now.  A game
+ *	that is stopped keeps its lock for as long as it is stopped, and
+ *	a lock cannot be taken from it.  The table is not written without
+ *	the lock: score() leaves the score out, and says so.
+ *
+ *	lockf() gives the lock to the games that wait for it one at a
+ *	time, in turn, and an alarm ends the wait.  Games that looked for
+ *	the lock now and again would give up together and write over each
+ *	other's scores.  The alarm goes off again every second after the
+ *	first, in case that came before the wait had begun.
+ */
+#define LOCKWAIT	10
+
+static
+lock_late(sig)
+int sig;
+{
+}
+
+lock_score()
+{
+    struct sigaction sa, osa;
+    struct itimerval it;
+    sigset_t set;
+    bool locked;
+
+    sa.sa_handler = lock_late;		/* which does not start lockf() again */
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGALRM, &sa, &osa);
+    sigemptyset(&set);			/* the game may have been started */
+    sigaddset(&set, SIGALRM);		/* with the alarm held back */
+    sigprocmask(SIG_UNBLOCK, &set, (sigset_t *) NULL);
+    it.it_value.tv_sec = LOCKWAIT;
+    it.it_interval.tv_sec = 1;
+    it.it_value.tv_usec = it.it_interval.tv_usec = 0;
+    setitimer(ITIMER_REAL, &it, (struct itimerval *) NULL);
+    locked = lockf(fd, F_LOCK, 0L) == 0;
+    it.it_value.tv_sec = it.it_interval.tv_sec = 0;
+    setitimer(ITIMER_REAL, &it, (struct itimerval *) NULL);
+    sigaction(SIGALRM, &osa, (struct sigaction *) NULL);
+    return locked;
+}
+
+/*
+ * put_scores:
+ *	Update the list file: write the table back over the score file
+ *	if it has changed, and close it, which unlocks it.
+ */
+put_scores(table, size, outf, changed)
+char *table;
+unsigned int size;
+FILE *outf;
+int changed;
+{
+    register int (*fp)();
+
+    if (changed)
     {
-	if (lock_sc())
-	{
-	    fp = signal(SIGINT, SIG_IGN);
-	    encwrite((char *) top_ten, sizeof top_ten, outf);
-	    unlock_sc();
-	    signal(SIGINT, fp);
-	}
+	fseek(outf, 0L, 0);
+	fp = signal(SIGINT, SIG_IGN);
+	encwrite(table, size, outf);
+	fflush(outf);
+	signal(SIGINT, fp);
     }
     fclose(outf);
 }

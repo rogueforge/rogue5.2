@@ -249,8 +249,9 @@ char monst;
 	    else if (prflags == 2)
 	    {
 		fflush(stdout);
-		fgets(prbuf, MAXSTR, stdin);
-		if (prbuf[strcspn(prbuf, "\n")] == '\0')
+		if (fgets(prbuf, MAXSTR, stdin) == NULL)
+		    prbuf[0] = '\0';
+		else if (prbuf[strcspn(prbuf, "\n")] == '\0')
 		    while ((i = getchar()) != '\n' && i != EOF)
 			continue;
 		if (prbuf[0] == 'd')

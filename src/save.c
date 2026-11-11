@@ -213,6 +213,7 @@ char **envp;
      * inode for as long as possible
      */
 
+#ifdef notdef
 #ifdef WIZARD
     if (!wizard)
 #endif
@@ -226,6 +227,7 @@ char **envp;
 	    printf("Sorry, file has been touched, so this score won't be recorded\n");
 	    noscore = TRUE;
 	}
+#endif
     mpos = 0;
     mvprintw(0, 0, "%s: %s", file, ctime(&sbuf2.st_mtime));
 

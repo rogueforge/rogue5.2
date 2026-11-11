@@ -8,6 +8,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <fcntl.h>
 #include "rogue.h"
 
 typedef struct stat STAT;
@@ -94,9 +95,12 @@ gotfile:
 		    msg("Please answer Y or N");
 	    }
 	    msg("file name: %s", buf);
+	    if ((sbuf.st_mode & S_IFMT) == S_IFREG)
+		unlink(buf);
 	}
 	strcpy(file_name, buf);
-	if ((savef = fopen(file_name, "w")) == NULL)
+	c = open(file_name, O_WRONLY|O_CREAT|O_EXCL, 0400);
+	if ((savef = c < 0 ? NULL : fdopen(c, "w")) == NULL)
 	    msg(strerror(errno));	/* fake perror() */
     } while (savef == NULL);
 
@@ -126,7 +130,11 @@ int sig;
     if (sig != 0)
 #endif
 	file_name[0] = '\0';	/* only S saves a game */
-    if (file_name[0] != '\0' && (savef = fopen(file_name, "w")) != NULL)
+    if (stat(file_name, &sbuf) >= 0 && (sbuf.st_mode & S_IFMT) == S_IFREG)
+	unlink(file_name);
+    if (file_name[0] != '\0'
+	&& (i = open(file_name, O_WRONLY|O_CREAT|O_EXCL, 0400)) >= 0
+	&& (savef = fdopen(i, "w")) != NULL)
 	save_file(savef);
     endwin();
     exit(1);

@@ -199,7 +199,7 @@ num(n1, n2, type)
 register int n1, n2;
 register char type;
 {
-    static char numbuf[10];
+    static char numbuf[24];
 
     sprintf(numbuf, "%s%d", n1 < 0 ? "" : "+", n1);
     if (type == WEAPON)

@@ -95,9 +95,6 @@ char **envp;
 	exit(0);
     }
     init_check();			/* check for legal startup */
-    if (argc == 2)
-	if (!restore(argv[1], envp))	/* Note: restore will never return */
-	    exit(1);
     lowtime = (int) time(NULL);
 #ifdef WIZARD
     if (wizard && getenv("SEED") != NULL)
@@ -105,6 +102,9 @@ char **envp;
     else
 #endif
 	dnum = lowtime + getpid();
+    if (argc == 2)
+	if (!restore(argv[1], envp))	/* Note: restore will now return */
+	    exit(1);
 #ifdef WIZARD
     if (wizard)
 	printf("Hello %s, welcome to dungeon #%d", whoami, dnum);
@@ -313,6 +313,16 @@ shell()
     int ret_status;
 
     /*
+     * A saved game being played back runs no shell and leaves the
+     * terminal alone: it only takes the keys that ended the one it ran
+     */
+    if (rg_playing())
+    {
+	after = FALSE;
+	wait_for('\n');
+	return;
+    }
+    /*
      * Set the terminal back to original mode
      */
     move(LINES-1, 0);
@@ -334,6 +344,7 @@ shell()
     if (pid == 0)
     {
 	signal(SIGINT, SIG_DFL);
+	signal(SIGHUP, SIG_DFL);
 	execl(sh == NULL ? "/bin/sh" : sh, "shell", "-i", (char *) 0);
 	perror("No shelly");
 	exit(-1);

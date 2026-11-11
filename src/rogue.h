@@ -410,6 +410,8 @@ struct monster {
  * External variables
  */
 
+bool	save_game();
+
 extern THING	*_monst[], *cur_armor, *cur_ring[], *cur_weapon,
 		*lvl_obj, *mlist, player;
 

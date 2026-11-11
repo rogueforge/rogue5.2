@@ -15,15 +15,13 @@ typedef struct stat STAT;
 extern char version[], encstr[], *strerror();
 #include <errno.h>
 
-char *sbrk();
-
 STAT sbuf;
 
 /*
- * save_game:
- *	Implement the "save game" command
+ * save_it:
+ *	Ask where to save the game, and save it
  */
-save_game()
+save_it()
 {
     register FILE *savef;
     register int c;
@@ -69,6 +67,12 @@ quit:
 	    msg("");
 	    return FALSE;
 	}
+	if (buf[0] == '~' && strlen(home) + strlen(buf) < sizeof buf)
+	{
+	    strcpy(prbuf, buf[1] == '/' ? buf + 2 : buf + 1);
+	    strcpy(buf, home);		/* a file in the home directory */
+	    strcat(buf, prbuf);
+	}
 	mpos = 0;
 gotfile:
 	/*
@@ -98,7 +102,6 @@ gotfile:
 
     /*
      * write out encrpyted file (after a stat)
-     * The fwrite is to force allocation of the buffer before the write
      */
     save_file(savef);
     return TRUE;
@@ -109,13 +112,20 @@ gotfile:
  *	Automatically save a file.  This is used if a HUP signal is
  *	recieved
  */
-auto_save()
+auto_save(sig)
+int sig;
 {
     register FILE *savef;
     register int i;
 
     for (i = 0; i < NSIG; i++)
 	signal(i, SIG_IGN);
+    if (rg_playing())		/* a file being played back is cut short */
+	rg_refuse("Sorry, saved game was not played back.");
+#ifdef notdef			/* the end of the input saved the game */
+    if (sig != 0)
+#endif
+	file_name[0] = '\0';	/* only S saves a game */
     if (file_name[0] != '\0' && (savef = fopen(file_name, "w")) != NULL)
 	save_file(savef);
     endwin();
@@ -136,14 +146,7 @@ register FILE *savef;
     move(LINES-1, 0);
     refresh();
     fstat(fileno(savef), &sbuf);
-    /*
-     * DO NOT DELETE.  This forces stdio to allocate the output buffer
-     * so that malloc doesn't get confused on restart
-     */
-    fwrite("junk", 1, 5, savef);
-
-    fseek(savef, 0L, 0);
-    encwrite(version, sbrk(0) - version, savef);
+    rg_save(savef);
     fclose(savef);
 }
 
@@ -160,11 +163,11 @@ char **envp;
     register int (*savesig)();
     register bool syml;
     extern char **environ;
-    char buf[MAXSTR];
+    char buf[MAXSTR], name[MAXSTR];
     STAT sbuf2;
 
     if (strcmp(file, "-r") == 0)
-	file = file_name;
+	file = strcpy(name, file_name);
 
 #ifdef SIGTSTP
     /*
@@ -180,15 +183,6 @@ char **envp;
     }
     fstat(inf, &sbuf2);
     syml = is_symlink(file);
-    if (
-#ifdef WIZARD
-	!wizard &&
-#endif
-	unlink(file) < 0)
-    {
-	printf("Cannot unlink file\n");
-	return FALSE;
-    }
 
     fflush(stdout);
     encread(buf, strlen(version) + 1, inf);
@@ -198,10 +192,9 @@ char **envp;
 	return FALSE;
     }
 
-    fflush(stdout);
-    brk(version + sbuf2.st_size);
     lseek(inf, 0L, 0);
-    encread(version, (unsigned int) sbuf2.st_size, inf);
+    if (!rg_load(inf, (long) sbuf2.st_size))
+	return FALSE;
     /*
      * we do not close the file so that we will have a hold of the
      * inode for as long as possible
@@ -222,33 +215,25 @@ char **envp;
 	    printf("Sorry, file has been touched, so this score won't be recorded\n");
 	    noscore = TRUE;
 	}
-    mpos = 0;
-    mvprintw(0, 0, "%s: %s", file, ctime(&sbuf2.st_mtime));
-
     /*
      * defeat multiple restarting from the same place
      */
 #ifdef WIZARD
     if (!wizard)
 #endif
-	if (sbuf2.st_nlink != 1 || syml)
+	if ((sbuf2.st_nlink != 1 || syml) && !rg_checking())
 	{
 	    printf("Cannot restore from a linked file\n");
 	    return FALSE;
 	}
 #ifdef SIGTSTP
-    signal(SIGTSTP, tstp);
+    signal(SIGTSTP, savesig);
 #endif
 
     environ = envp;
-    setterm(getenv("TERM"));
     strcpy(file_name, file);
-    setup();
-    clearok(curscr, TRUE);
     srand(getpid());
-    msg("file name: %s", file);
-    playit();
-    /*NOTREACHED*/
+    return rg_play(file_name, inf, sbuf2.st_mtime);
 }
 
 /*

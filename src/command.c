@@ -32,7 +32,7 @@ command()
 	 * set, someone's been poking in memeory
 	 */
 	if (on(player, ISSLOW|ISCANC|ISGREED|ISINVIS|ISMEAN|ISREGEN))
-	    auto_save();
+	    auto_save(0);
 
 	look(TRUE);
 	if (!running)
@@ -57,6 +57,7 @@ command()
 	    else if (count) ch = countch;
 	    else
 	    {
+		rg_safe();
 		ch = readchar();
 		if (mpos != 0 && !running)	/* Erase message if its there */
 		    msg("");
@@ -223,7 +224,7 @@ command()
 		    }
 		    else
 		    {
-			if (wizard = passwd())
+			if (wizard = rg_passwd())
 			{
 			    noscore = TRUE;
 			    turn_see(FALSE);

@@ -98,8 +98,9 @@ char monst;
 	"A total winner",
     };
     int	endit();
-    bool inscr;
+    bool inscr, norec;
 
+    norec = !rg_result(amount, flags, monst);
     start_score();
 
     inscr = flags != -1;		/* the last screen is still up */
@@ -110,6 +111,11 @@ char monst;
 	inscr = FALSE;
     }
 #endif
+    if (norec)		/* said before the prompt, on the screen if it is up */
+	if (inscr)
+	    addstr("Sorry, no record of this game could be written.  ");
+	else
+	    printf("Sorry, no record of this game could be written.\n");
 
     if (fd >= 0)
 	outf = fdopen(fd, "w");
@@ -396,7 +402,7 @@ total_winner()
     addstr("a great profit and are admitted to the fighters guild.\n");
     mvaddstr(LINES - 1, 0, "--Press space to continue--");
     refresh();
-    wait_for(' ');
+    rg_space();
     clear();
     mvaddstr(0, 0, "   Worth  Item");
     oldpurse = purse;

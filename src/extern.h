@@ -26,6 +26,18 @@ extern int rg_lines, rg_cols;
 #define RN		(((seed = seed*11109+13849) >> 16) & 0xffff)
 
 /*
+ * While a saved game is played back, nothing is drawn: see rg.c
+ */
+#undef refresh
+#define refresh()	rg_wrefresh(stdscr)
+#define wrefresh(win)	rg_wrefresh(win)
+#undef erasechar
+#define erasechar()	rg_erasechar()
+#undef killchar
+#define killchar()	rg_killchar()
+#undef CHECKTIME		/* the load check breaks saved games */
+
+/*
  * Now all the global variables
  */
 

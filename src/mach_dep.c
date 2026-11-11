@@ -104,10 +104,10 @@ setup()
      * make sure that large terminals don't overflow the bounds
      * of the program
      */
-    if (LINES > MAXLINES)
-	LINES = MAXLINES;
-    if (COLS > MAXCOLS)
-	COLS = MAXCOLS;
+    if (LINES > NUMLINES)
+	LINES = NUMLINES;
+    if (COLS > NUMCOLS)
+	COLS = NUMCOLS;
     sprintf(prbuf, "%d", LINES);
     setenv("LINES", prbuf, 1);
     sprintf(prbuf, "%d", COLS);

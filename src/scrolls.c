@@ -112,10 +112,10 @@ read_scroll()
 			    }
 			}
 		    }
-		if (appear)
+		if (appear && (ch = randmonster(FALSE)) != 0)
 		{
 		    op = new_item();
-		    new_monster(op, randmonster(FALSE), &mp);
+		    new_monster(op, ch, &mp);
 		}
 		else
 		    msg("you hear a faint cry of anguish in the distance");

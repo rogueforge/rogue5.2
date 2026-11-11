@@ -23,6 +23,7 @@ do_rooms()
     coord top;
     coord bsze;
     coord mp;
+    register char mch;
 
     /*
      * bsze is the maximum room size
@@ -104,8 +105,13 @@ do_rooms()
 	    {
 		rnd_pos(rp, &mp);
 	    } until (winat(mp.y, mp.x) == FLOOR);
-	    new_monster(tp, randmonster(FALSE), &mp);
-	    give_pack(tp);
+	    if ((mch = randmonster(FALSE)) == 0)
+		discard(tp);		/* genocide has left none */
+	    else
+	    {
+		new_monster(tp, mch, &mp);
+		give_pack(tp);
+	    }
 	}
     }
 }

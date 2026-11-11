@@ -194,6 +194,7 @@ treas_room()
     register THING *tp;
     register struct room *rp;
     register int spots, num_monst;
+    register char mch;
     coord mp;
 
     rp = &rooms[rnd_room()];
@@ -233,10 +234,10 @@ treas_room()
 	    index = INDEX(mp.y, mp.x);
 	    spots++;
 	} until (_monst[index] == NULL || spots > MAXTRIES);
-	if (_monst[index] == NULL)
+	if (_monst[index] == NULL && (mch = randmonster(FALSE)) != 0)
 	{
 	    tp = new_item();
-	    new_monster(tp, randmonster(FALSE), &mp);
+	    new_monster(tp, mch, &mp);
 	    tp->t_flags |= ISMEAN;	/* no sloughers in THIS room */
 	    give_pack(tp);
 	}

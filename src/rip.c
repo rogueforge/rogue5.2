@@ -35,6 +35,40 @@ static char *rip[] = {
  * score:
  *	Figure score and post it.
  */
+/*
+ * leave_screen:
+ *	Show the prompt for return where the cursor is, as the game
+ *	once printed it, wait for return and then leave curses.  On a
+ *	terminal with a screen of its own for curses, endwin() takes the
+ *	last screen of the game away, the tombstone with it, so the game
+ *	waits before it.  An interrupt is ignored and a stop goes to
+ *	curses while it waits, as in play.
+ */
+static
+leave_screen()
+{
+    register int (*oint)();
+#ifdef SIGTSTP
+    register int (*otstp)();
+    extern int (*tstp_handler)();
+#endif
+    char c;
+
+    oint = signal(SIGINT, SIG_IGN);
+#ifdef SIGTSTP
+    otstp = signal(SIGTSTP, tstp_handler);
+#endif
+    addstr("[Press return to continue]");
+    refresh();
+    while (read(0, &c, 1) == 1 && c != '\n' && c != '\r')
+	continue;
+    endwin();
+    signal(SIGINT, oint);
+#ifdef SIGTSTP
+    signal(SIGTSTP, otstp);
+#endif
+}
+
 /* VARARGS2 */
 score(amount, flags, monst)
 int amount, flags;
@@ -64,16 +98,27 @@ char monst;
 	"A total winner",
     };
     int	endit();
+    bool inscr;
 
     start_score();
 
-    if (flags != -1)
+    inscr = flags != -1;		/* the last screen is still up */
+#ifdef WIZARD
+    if (inscr && wizard)
+    {
 	endwin();
+	inscr = FALSE;
+    }
+#endif
 
     if (fd >= 0)
 	outf = fdopen(fd, "w");
     else
+    {
+	if (inscr)
+	    leave_screen();
 	return;
+    }
 
     for (scp = top_ten; scp < &top_ten[10]; scp++)
     {
@@ -93,17 +138,15 @@ char monst;
 #ifdef SIGTSTP
     signal(SIGTSTP, tstp_handler == (int (*)()) SIG_IGN ? SIG_IGN : SIG_DFL);
 #endif
-    if (flags != -1
+    if (inscr)
+	leave_screen();
 #ifdef WIZARD
-	    || wizard
-#endif
-	)
+    if (wizard)
     {
 	printf("[Press return to continue]");
 	fflush(stdout);
 	gets(prbuf);
     }
-#ifdef WIZARD
     if (wizard)
 	if (strcmp(prbuf, "names") == 0)
 	    prflags = 1;

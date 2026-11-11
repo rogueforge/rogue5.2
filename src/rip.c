@@ -79,7 +79,7 @@ char monst;
     register int i;
     register struct sc_ent *sc2;
     register FILE *outf;
-    register char *killer;
+    register char *killer, *why = NULL;
     register int prflags = 0;
     register int uid;
     bool locked = TRUE;
@@ -167,6 +167,11 @@ char monst;
     if (!noscore)
 	locked = lock_score();	/* closing the file lets it go */
     i = encread((char *) top_ten, sizeof top_ten, fd);
+    if (i < 0 && locked)
+    {
+	locked = FALSE;
+	why = "could not be read";
+    }
     for (scp = sc2 = top_ten; scp < &top_ten[10]; scp++)
 	if ((char *) (scp + 1) - (char *) top_ten <= i && scp->sc_score != 0
 	    && scp->sc_flags <= 2)
@@ -218,7 +223,8 @@ char monst;
      * Print the list
      */
     if (!noscore && !locked)
-	printf("\nThe score file was kept locked, and this score is not in it.\n");
+	printf("\nThe score file %s, and this score is not in it.\n",
+	    why == NULL ? "was kept locked" : why);
     printf("\nTop Ten Rogueists:\nRank\tScore\tName\n");
     for (scp = top_ten; scp < &top_ten[10]; scp++)
     {

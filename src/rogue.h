@@ -98,6 +98,7 @@
 #define MORETIME	150
 #define STOMACHSIZE	2000
 #define STARVETIME	850
+#define BORE_LEVEL	50
 #define ESCAPE		27
 #define LEFT		0
 #define RIGHT		1

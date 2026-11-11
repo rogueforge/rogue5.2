@@ -27,6 +27,7 @@ char **envp;
     char *getpass(), *crypt();
     int quit(), exit(), lowtime;
 
+    open_score();
 #ifndef DUMP
     signal(SIGQUIT, exit);
     signal(SIGILL, exit);
@@ -87,7 +88,6 @@ char **envp;
     /*
      * check for print-score option
      */
-    open_score();
     if (argc == 2 && strcmp(argv[1], "-s") == 0)
     {
 	noscore = TRUE;

@@ -290,7 +290,10 @@ command()
 			    obj->o_count = 1;
 			    obj->o_group = 0;
 			    add_pack(obj, TRUE);
-			    cur_weapon = obj;
+			    if (pack_char(obj) == '?')
+				discard(obj);
+			    else
+				cur_weapon = obj;
 			    /*
 			     * And his suit of armor
 			     */
@@ -302,8 +305,11 @@ command()
 			    obj->o_flags |= ISKNOW;
 			    obj->o_count = 1;
 			    obj->o_group = 0;
-			    cur_armor = obj;
 			    add_pack(obj, TRUE);
+			    if (pack_char(obj) == '?')
+				discard(obj);
+			    else
+				cur_armor = obj;
 			}
 			otherwise:
 			    illcom(ch);

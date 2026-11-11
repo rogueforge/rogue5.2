@@ -304,7 +304,7 @@ register int inf;
     for (read_size = 0; read_size < size; read_size += got)
 	if ((got = read(inf, start + read_size, size - read_size)) <= 0)
 	    break;
-    if (read_size == 0)
+    if (got < 0 || read_size == 0)
 	return got;
 
     ep = encstr;

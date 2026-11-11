@@ -85,6 +85,7 @@ char monst;
     register int uid;
     bool locked = TRUE;
     extern int (*tstp_handler)();
+    register int (*oquit)();
 
     static struct sc_ent {
 	char sc_name[MAXSTR];
@@ -159,6 +160,11 @@ char monst;
 	else if (strcmp(prbuf, "edit") == 0)
 	    prflags = 2;
 #endif
+    if (flags != -1)		/* scored before it can be cut short */
+    {
+	signal(SIGINT, SIG_IGN);
+	oquit = signal(SIGQUIT, SIG_IGN);
+    }
     if (prflags == 2)		/* an edit writes the table as well */
 	locked = lock_score();
     if (!noscore)
@@ -218,6 +224,11 @@ char monst;
     }
     if (prflags != 2)
 	put_scores((char *) top_ten, sizeof top_ten, outf, sc2 != NULL);
+    if (flags != -1)
+    {
+	signal(SIGINT, SIG_DFL);
+	signal(SIGQUIT, oquit);
+    }
     if (inscr)
 	leave_screen();
     /*

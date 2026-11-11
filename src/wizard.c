@@ -171,16 +171,22 @@ create_obj()
  */
 teleport()
 {
-    register int rm;
+    register int rm, cnt;
     coord c;
 
     mvaddch(hero.y, hero.x, chat(hero.y, hero.x));
+    cnt = 0;
     do
     {
+	if (cnt++ >= MAXTELE)
+	{
+	    c = hero;
+	    break;
+	}
 	rm = rnd_room();
 	rnd_pos(&rooms[rm], &c);
     } until (step_ok(winat(c.y, c.x)));
-    if (&rooms[rm] != proom)
+    if (cnt <= MAXTELE && &rooms[rm] != proom)
     {
 	leave_room(&hero);
 	hero = c;

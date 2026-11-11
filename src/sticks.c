@@ -97,7 +97,7 @@ do_zap()
 	case WS_CANCEL:
 	{
 	    register char monster, oldch;
-	    register int rm;
+	    register int rm, cnt;
 
 	    y = hero.y;
 	    x = hero.x;
@@ -143,8 +143,15 @@ do_zap()
 			mvaddch(y, x, tp->t_oldch);
 		    if (obj->o_which == WS_TELAWAY)
 		    {
+			cnt = 0;
 			do
 			{
+			    if (cnt++ >= MAXTELE)
+			    {
+				tp->t_pos.y = y;
+				tp->t_pos.x = x;
+				break;
+			    }
 			    rm = rnd_room();
 			    rnd_pos(&rooms[rm], &tp->t_pos);
 			} until (winat(tp->t_pos.y, tp->t_pos.x) == FLOOR

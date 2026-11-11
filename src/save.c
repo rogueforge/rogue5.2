@@ -214,7 +214,9 @@ char **envp;
      */
 
 #ifdef WIZARD
-    if (!wizard)
+    if (0 && !wizard)
+#else
+    if (0)
 #endif
 	if (sbuf2.st_ino != sbuf.st_ino || sbuf2.st_dev != sbuf.st_dev)
 	{

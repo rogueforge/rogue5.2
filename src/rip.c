@@ -339,6 +339,7 @@ int changed;
 {
     register int (*fp)();
     struct rlimit lim;
+    sigset_t set, oset;
 
     if (getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < size)
 	changed = FALSE;
@@ -346,8 +347,11 @@ int changed;
     {
 	fseek(outf, 0L, 0);
 	fp = signal(SIGINT, SIG_IGN);
+	sigfillset(&set);
+	sigprocmask(SIG_BLOCK, &set, &oset);
 	encwrite(table, size, outf);
 	fflush(outf);
+	sigprocmask(SIG_SETMASK, &oset, (sigset_t *) NULL);
 	signal(SIGINT, fp);
     }
     fclose(outf);

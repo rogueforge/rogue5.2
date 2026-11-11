@@ -47,11 +47,6 @@ int maxusers;
 
 init_check()
 {
-    if (!isatty(0))
-    {
-	printf("Must play from a tty.\n");
-	exit(1);
-    }
     mytty = ttyname(0);
 #if MAXLOAD || MAXUSERS
     maxusers = strlen("012345");

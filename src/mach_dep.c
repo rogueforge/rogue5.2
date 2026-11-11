@@ -52,7 +52,7 @@ init_check()
 	exit(1);
     }
     mytty = ttyname(0);
-#if defined(MAXLOAD) || defined(MAXUSERS)
+#if MAXLOAD || MAXUSERS
     maxusers = strlen("012345");
     if (too_much())
     {
@@ -186,7 +186,7 @@ char *sp;
 #endif
 }
 
-#if defined(MAXLOAD) || defined(MAXUSERS)
+#if MAXLOAD || MAXUSERS
 /*
  * too_much:
  *	See if the system is being used too much for this game
